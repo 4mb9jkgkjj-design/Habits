@@ -4,9 +4,8 @@ import Foundation
 struct TrainingSnapshot: Codable, Equatable {
     /// Dates des séances terminées.
     var sessions: [Date]
-    /// Programme de la semaine, du lundi au dimanche ("Repos" les jours off).
-    var planTitles: [String]
-    var planSymbols: [String]
+    /// Séance proposée pour la prochaine fois ("Upper", "Push"…).
+    var nextTitle: String
     /// Nombre de séances prévues par semaine.
     var weeklyGoal: Int
     var updated: Date
@@ -16,8 +15,7 @@ struct TrainingSnapshot: Codable, Equatable {
 
     static let empty = TrainingSnapshot(
         sessions: [],
-        planTitles: ["Upper", "Lower", "Repos", "Push", "Pull", "Legs", "Repos"],
-        planSymbols: Array(repeating: "dumbbell.fill", count: 7),
+        nextTitle: "Upper",
         weeklyGoal: 5,
         updated: .distantPast)
 
@@ -39,16 +37,6 @@ struct TrainingSnapshot: Codable, Equatable {
     /// Index 0 = lundi … 6 = dimanche.
     static func weekdayIndex(_ date: Date) -> Int {
         (TrainingStats.calendar.component(.weekday, from: date) + 5) % 7
-    }
-
-    func planTitle(for date: Date) -> String {
-        let i = Self.weekdayIndex(date)
-        return planTitles.indices.contains(i) ? planTitles[i] : "Repos"
-    }
-
-    func planSymbol(for date: Date) -> String {
-        let i = Self.weekdayIndex(date)
-        return planSymbols.indices.contains(i) ? planSymbols[i] : "dumbbell.fill"
     }
 
     func trained(on date: Date) -> Bool {

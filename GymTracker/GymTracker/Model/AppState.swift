@@ -25,8 +25,8 @@ final class AppState {
     var carbsTarget: Int { didSet { d.set(carbsTarget, forKey: "carbsTarget") } }
     var fatTarget: Int { didSet { d.set(fatTarget, forKey: "fatTarget") } }
 
-    /// Les dips ne sont débloqués qu'avec un avis médical favorable ET aucune douleur.
-    var dipsUnlocked: Bool { dipsCleared && dipsPainFree }
+    /// Aucune restriction sur les dips.
+    var dipsUnlocked: Bool { true }
 
     init() {
         let d = UserDefaults.standard
@@ -77,8 +77,4 @@ final class AppState {
     /// Une semaine allégée est conseillée toutes les 6 à 8 semaines.
     var deloadDue: Bool { weeksSinceDeload >= 6 }
 
-    /// Signalement d'une douleur sternale : on reverrouille immédiatement les dips.
-    func reportSternumPain() {
-        dipsPainFree = false
-    }
 }

@@ -44,8 +44,8 @@ struct PullupCycleView: View {
             }
 
             Section("Cette semaine") {
-                PrescriptionRow(day: "Lundi · Upper", p: PullupCycle.prescription(day: .upper, state: state))
-                PrescriptionRow(day: "Vendredi · Pull", p: PullupCycle.prescription(day: .pull, state: state))
+                PrescriptionRow(day: "Upper", p: PullupCycle.prescription(day: .upper, state: state))
+                PrescriptionRow(day: "Pull", p: PullupCycle.prescription(day: .pull, state: state))
             }
 
             Section {
@@ -76,7 +76,7 @@ struct PullupCycleView: View {
             switch state.pullPhase {
             case 1:
                 Section("Phase 1 — Consolidation au poids du corps") {
-                    TableHeader(columns: ["Sem.", "Lundi (force)", "Vendredi (volume)"])
+                    TableHeader(columns: ["Sem.", "Upper (force)", "Pull (volume)"])
                     ForEach(1...7, id: \.self) { w in
                         let m = PullupCycle.mondayPhase1[w - 1]
                         let f = PullupCycle.fridayPhase1[w - 1]
@@ -93,14 +93,14 @@ struct PullupCycleView: View {
                         TableRow(columns: ["\(s)", "+\(p.load.kg) kg", "4×\(p.reps)"], highlighted: s == state.pullStep)
                     }
                 } header: {
-                    Text("Phase 2 — Introduction du lest (lundi)")
+                    Text("Phase 2 — Introduction du lest (Upper)")
                 } footer: {
-                    Text("Le vendredi, tu conserves les tractions au poids du corps en 4×6–8. Paliers 8+ : prolongement progressif vers +15 kg.")
+                    Text("En séance Pull, tu conserves les tractions au poids du corps en 4×6–8. Paliers 8+ : prolongement progressif vers +15 kg.")
                 }
             default:
                 Section("Phase 3 — Force et endurance") {
-                    Label("Lundi : lesté, séries de 3 à 5", systemImage: "scalemass")
-                    Label("Vendredi : poids du corps, séries de 6 à 10", systemImage: "figure.climbing")
+                    Label("Upper : lesté, séries de 3 à 5", systemImage: "scalemass")
+                    Label("Pull : poids du corps, séries de 6 à 10", systemImage: "figure.climbing")
                     Label("Périodiquement : test du maximum strict", systemImage: "flag.checkered")
                     Text("Ne cherche pas à développer simultanément ton max lesté et ton max de reps chaque semaine. Alterne les priorités selon les cycles.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -132,14 +132,6 @@ struct DipsCycleView: View {
     var body: some View {
         @Bindable var state = state
         List {
-            if !state.dipsUnlocked {
-                Section {
-                    SafetyBanner()
-                } footer: {
-                    Text("Le cycle ci-dessous est ton plan de référence, à appliquer après évaluation favorable et reprise sans douleur. Ta performance à +5 kg 4×6 ne suffit pas à autoriser une nouvelle augmentation.")
-                }
-            }
-
             Section("Objectifs") {
                 GoalRow(title: "+50 kg au 1RM", detail: "1RM estimé : +\(best1RM.kg) kg (ancien record +40 kg)",
                         progress: best1RM / Goals.dips1RM)
@@ -147,8 +139,8 @@ struct DipsCycleView: View {
             }
 
             Section("Séances") {
-                PrescriptionRow(day: "Jeudi · principale", p: DipsCycle.prescription(state: state))
-                PrescriptionRow(day: "Lundi · secondaire", p: DipsCycle.secondary)
+                PrescriptionRow(day: "Push · principale", p: DipsCycle.prescription(state: state))
+                PrescriptionRow(day: "Upper · secondaire", p: DipsCycle.secondary)
             }
 
             Section("Position dans le cycle") {
@@ -163,13 +155,12 @@ struct DipsCycleView: View {
                 if state.dipsPhase < 3 {
                     Button("Valider → suivant") { DipsCycle.advance(state) }
                         .buttonStyle(.borderedProminent)
-                        .disabled(!state.dipsUnlocked)
                 }
             }
 
             switch state.dipsPhase {
             case 1:
-                Section("Phase 1 — Force et volume (jeudi)") {
+                Section("Phase 1 — Force et volume (Push)") {
                     TableHeader(columns: ["Niveau", "Charge", "Séries"])
                     ForEach(1...9, id: \.self) { l in
                         let p = DipsCycle.phase1(level: l)
@@ -196,7 +187,7 @@ struct DipsCycleView: View {
             }
 
             Section {
-                Text("La séance secondaire du lundi (3×8–12 au poids du corps) n'est pas censée rester facile : augmente les reps, puis éventuellement la difficulté, en gardant une marge de sécurité.")
+                Text("La séance secondaire en Upper (3×8–12 au poids du corps) n'est pas censée rester facile : augmente les reps, puis éventuellement la difficulté, en gardant une marge de sécurité.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

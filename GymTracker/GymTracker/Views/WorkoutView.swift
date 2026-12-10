@@ -9,7 +9,6 @@ struct WorkoutView: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \WorkoutSession.date, order: .reverse) private var history: [WorkoutSession]
 
-    @State private var showPainAlert = false
     @State private var showSummary = false
 
     private var previous: [WorkoutSession] { history.filter { $0.id != session.id } }
@@ -20,24 +19,6 @@ struct WorkoutView: View {
                 let ex = Program.exercise(id: exId)
                 ExerciseSection(session: session, exerciseId: exId, exercise: ex,
                                 suggestion: session.finished ? nil : ex.map { Progression.suggestion(for: $0, day: session.day, state: state, history: previous) })
-            }
-
-            if session.day == .upper || session.day == .push {
-                Section {
-                    Toggle(isOn: Binding(
-                        get: { session.sternumPain },
-                        set: { newValue in
-                            session.sternumPain = newValue
-                            if newValue {
-                                state.reportSternumPain()
-                                showPainAlert = true
-                            }
-                        })) {
-                        Label("Pincement / douleur au sternum ressenti", systemImage: "heart.text.square")
-                    }
-                } footer: {
-                    Text("Si une douleur sternale apparaît sur une poussée, arrête l'exercice. Les dips seront reverrouillés.")
-                }
             }
 
             Section("Notes") {
@@ -78,13 +59,6 @@ struct WorkoutView: View {
                 }
             }
         }
-        .alert("Douleur au sternum", isPresented: $showPainAlert) {
-            Button("Appeler le 15", role: .destructive) { call("15") }
-            Button("Appeler le 112", role: .destructive) { call("112") }
-            Button("Compris", role: .cancel) {}
-        } message: {
-            Text("Arrête les dips et les poussées douloureuses. Une douleur thoracique à l'effort mérite un avis médical.\n\nSi elle s'accompagne d'essoufflement, malaise, sueurs, oppression ou irradiation : appelle immédiatement le 15 ou le 112.")
-        }
         .onAppear { syncLiveActivity(starting: true) }
         .onChange(of: timer.endDate) { syncLiveActivity(starting: false) }
         .onChange(of: session.doneSetsCount) { syncLiveActivity(starting: false) }
@@ -103,10 +77,6 @@ struct WorkoutView: View {
         } else {
             LiveWorkout.update(session: session, restStart: timer.startDate, restEnd: timer.endDate)
         }
-    }
-
-    private func call(_ number: String) {
-        if let url = URL(string: "tel://\(number)") { UIApplication.shared.open(url) }
     }
 }
 
@@ -300,8 +270,8 @@ struct SessionSummaryView: View {
                             }
                         } else {
                             Text(state.pullPhase == 1
-                                 ? "La semaine se valide après la séance Pull du vendredi."
-                                 : "Le palier lesté se valide après la séance Upper du lundi.")
+                                 ? "La semaine se valide après une séance Pull."
+                                 : "Le palier lesté se valide après une séance Upper.")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
@@ -311,10 +281,7 @@ struct SessionSummaryView: View {
                 if !dips.isEmpty {
                     Section("Dips lestés") {
                         cycleResult(hit: Progression.hitTargets(dips), sets: dips)
-                        if session.sternumPain {
-                            Label("Douleur signalée : pas de progression. Consulte un médecin.", systemImage: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.red)
-                        } else if dipsValidated {
+                        if dipsValidated {
                             Label("Niveau suivant débloqué", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                         } else if Progression.hitTargets(dips) {
                             Button("Valider et passer au niveau suivant") { DipsCycle.advance(state); dipsValidated = true }

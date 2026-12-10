@@ -96,7 +96,6 @@ enum Progression {
         let session = WorkoutSession(day: day)
         context.insert(session)
         for (order, ex) in day.exercises.enumerated() {
-            if ex.requiresDipsClearance && !state.dipsUnlocked { continue }
             let s = suggestion(for: ex, day: day, state: state, history: history)
             for i in 0..<s.sets {
                 let log = SetLog(exercise: ex, order: order, index: i, weight: s.weight, reps: s.targetReps,

@@ -65,30 +65,19 @@ enum DayType: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    /// Jour de la semaine (lundi = 1 … dimanche = 7)
-    static func forWeekday(_ isoWeekday: Int) -> DayType {
-        switch isoWeekday {
-        case 1: return .upper
-        case 2: return .lower
-        case 4: return .push
-        case 5: return .pull
-        case 6: return .legs
-        default: return .rest
-        }
-    }
-
-    static func forDate(_ date: Date) -> DayType {
-        forWeekday(Calendar.isoWeekday(of: date))
-    }
-
     var exercises: [Exercise] { Program.exercises(for: self) }
 }
 
 enum Program {
-    static let weekPlan: [(day: String, type: DayType)] = [
-        ("Lundi", .upper), ("Mardi", .lower), ("Mercredi", .rest),
-        ("Jeudi", .push), ("Vendredi", .pull), ("Samedi", .legs), ("Dimanche", .rest)
-    ]
+    /// Les 5 séances, libres : tu choisis laquelle faire, quel que soit le jour.
+    static let sessions: [DayType] = [.upper, .lower, .push, .pull, .legs]
+
+    /// Séance proposée par défaut : celle qui suit la dernière séance terminée dans la rotation.
+    static func nextSession(after history: [WorkoutSession]) -> DayType {
+        guard let last = history.filter(\.finished).max(by: { $0.date < $1.date }),
+              let i = sessions.firstIndex(of: last.day) else { return sessions[0] }
+        return sessions[(i + 1) % sessions.count]
+    }
 
     static func exercises(for day: DayType) -> [Exercise] {
         switch day {
@@ -97,7 +86,7 @@ enum Program {
                 Exercise(id: "tractions", name: "Tractions pronation", sets: 5, repMin: 3, repMax: 4, kind: .pullup,
                          note: "Prescription selon ton cycle tractions (force technique)."),
                 Exercise(id: "dips_pdc", name: "Dips (poids du corps)", sets: 3, repMin: 8, repMax: 12, kind: .dipsBodyweight,
-                         note: "Uniquement après autorisation médicale."),
+                         note: "Séance secondaire, au poids du corps."),
                 Exercise(id: "dc_halteres", name: "Développé couché haltères", sets: 3, repMin: 6, repMax: 10, kind: .compound, increment: 2),
                 Exercise(id: "rowing_appuye", name: "Rowing poitrine appuyée", sets: 3, repMin: 8, repMax: 12, kind: .compound),
                 Exercise(id: "di_halteres", name: "Développé incliné haltères", sets: 2, repMin: 8, repMax: 12, kind: .compound, increment: 2),
@@ -115,7 +104,7 @@ enum Program {
         case .push:
             return [
                 Exercise(id: "dips_lestes", name: "Dips lestés", sets: 4, repMin: 5, repMax: 8, kind: .dipsWeighted,
-                         note: "Prescription selon ton cycle dips — après autorisation."),
+                         note: "Prescription selon ton cycle dips."),
                 Exercise(id: "di_halteres", name: "Développé incliné haltères", sets: 3, repMin: 8, repMax: 12, kind: .compound, increment: 2),
                 Exercise(id: "dev_epaules_machine", name: "Développé épaules machine", sets: 3, repMin: 8, repMax: 12, kind: .compound),
                 Exercise(id: "elev_laterales", name: "Élévations latérales", sets: 3, repMin: 12, repMax: 20, kind: .isolation, increment: 1),

@@ -10,16 +10,12 @@ struct MoreView: View {
                     NavigationLink { CyclesView() } label: { Label("Cycles tractions & dips", systemImage: "chart.line.uptrend.xyaxis") }
                     NavigationLink { TrackingView() } label: { Label("Poids, nutrition & bilans", systemImage: "scalemass") }
                 }
-                Section("Programme ULPPL — 5 jours") {
-                    ForEach(Program.weekPlan, id: \.day) { item in
-                        if item.type == .rest {
-                            Label("\(item.day) — Repos", systemImage: DayType.rest.symbol).foregroundStyle(.secondary)
-                        } else {
-                            NavigationLink {
-                                DayPlanView(day: item.type, dayName: item.day)
-                            } label: {
-                                Label("\(item.day) — \(item.type.title)", systemImage: item.type.symbol)
-                            }
+                Section("Programme — 5 séances, dans l'ordre que tu veux") {
+                    ForEach(Program.sessions) { d in
+                        NavigationLink {
+                            DayPlanView(day: d)
+                        } label: {
+                            Label(d.title, systemImage: d.symbol)
                         }
                     }
                 }
@@ -33,7 +29,6 @@ struct MoreView: View {
                     NavigationLink { RecoveryView() } label: { Label("Récupération", systemImage: "bed.double") }
                 }
                 Section {
-                    NavigationLink { SafetyView() } label: { Label("Sécurité — dips & sternum", systemImage: "heart.text.square").foregroundStyle(.red) }
                     NavigationLink { SettingsView() } label: { Label("Réglages", systemImage: "gearshape") }
                 }
             }
@@ -45,7 +40,6 @@ struct MoreView: View {
 
 struct DayPlanView: View {
     let day: DayType
-    let dayName: String
     var body: some View {
         List {
             Section {
@@ -62,8 +56,6 @@ struct DayPlanView: View {
                 }
             } footer: {
                 switch day {
-                case .upper, .push:
-                    Text("Les exercices de poussée doivent être adaptés si une douleur sternale apparaît.")
                 case .lower, .legs:
                     Text("Tiens compte de tes éventuelles douleurs de hanches ou d'adducteurs.")
                 default:
@@ -71,7 +63,7 @@ struct DayPlanView: View {
                 }
             }
         }
-        .navigationTitle("\(dayName) — \(day.title)")
+        .navigationTitle(day.title)
     }
 }
 
@@ -249,50 +241,6 @@ struct RecoveryView: View {
             }
         }
         .navigationTitle("Récupération")
-    }
-}
-
-struct SafetyView: View {
-    @Environment(AppState.self) private var state
-
-    var body: some View {
-        @Bindable var state = state
-        List {
-            Section {
-                Text("Tu as décrit un pincement au milieu du sternum pendant les dips. Même si tu as réussi +5 kg sur 4×6, cela ne prouve pas que le problème est résolu.")
-                Text("Ne poursuis pas la progression des dips lestés avant d'avoir fait évaluer cette douleur par un médecin. Une douleur thoracique provoquée par l'effort mérite un avis médical.")
-                    .bold()
-            }
-
-            Section {
-                Text("Si la douleur revient avec essoufflement, malaise, sueurs, oppression ou irradiation : appelle immédiatement.")
-                HStack {
-                    Button { call("15") } label: { Label("SAMU 15", systemImage: "phone.fill").frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).tint(.red)
-                    Button { call("112") } label: { Label("112", systemImage: "phone.fill").frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).tint(.red)
-                }
-            } header: {
-                Text("Urgence")
-            }
-
-            Section {
-                Toggle("Évaluation médicale favorable", isOn: $state.dipsCleared)
-                Toggle("Reprise sans aucun pincement au sternum", isOn: $state.dipsPainFree)
-                    .disabled(!state.dipsCleared)
-                LabeledContent("Dips", value: state.dipsUnlocked ? "Débloqués" : "Verrouillés")
-                    .foregroundStyle(state.dipsUnlocked ? Color.green : Color.red)
-            } header: {
-                Text("Autorisation de reprise")
-            } footer: {
-                Text("Les dips (poids du corps et lestés) n'apparaissent dans tes séances que si les deux conditions sont remplies. Tout signalement de douleur pendant une séance les reverrouille automatiquement.")
-            }
-        }
-        .navigationTitle("Sécurité")
-    }
-
-    private func call(_ n: String) {
-        if let url = URL(string: "tel://\(n)") { UIApplication.shared.open(url) }
     }
 }
 

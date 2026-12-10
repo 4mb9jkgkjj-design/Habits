@@ -18,7 +18,7 @@ Trois onglets, épurés :
 
 | Onglet | Contenu |
 | --- | --- |
-| **Aujourd'hui** | La séance du jour en grand, tes 7 pastilles de la semaine, la liste des exercices (séries × reps, charge conseillée) et un seul bouton **Commencer / Reprendre**. Le bouton ⇄ en haut à droite change de séance. |
+| **Aujourd'hui** | La séance choisie en grand (Upper, Lower, Push, Pull ou Legs, quel que soit le jour ; par défaut la suivante dans la rotation), tes 7 pastilles de la semaine, la liste des exercices (séries × reps, charge conseillée) et un seul bouton **Commencer / Reprendre**. |
 | **Historique** | Compteurs (semaine, mois, année, semaines d'affilée), grille des 6 derniers mois, calendrier du mois et liste des séances. |
 | **Plus** | Statistiques, cycles tractions & dips, poids / nutrition / bilans, programme détaillé, sécurité, réglages. |
 
@@ -27,7 +27,7 @@ Pendant une séance : saisie série par série, minuteur de repos, et une **Live
 
 ### Widgets
 
-- **Ma semaine** : petit widget d'accueil + écran verrouillé (cercle, rectangle, ligne) : séances de la semaine sur 5 et séance du jour.
+- **Ma semaine** : petit widget d'accueil + écran verrouillé (cercle, rectangle, ligne) : séances de la semaine sur 5 et prochaine séance.
 - **Historique** : widget moyen avec la grille des 16 dernières semaines.
 
 Les widgets lisent les séances via l'App Group `group.com.streetlifting.gymtracker` (activé pour le simulateur).
@@ -40,12 +40,6 @@ Pour chaque exercice, l'app regarde ta dernière séance terminée :
 
 Tractions et dips lestés suivent leur cycle. En fin de séance, l'app propose de **valider la semaine ou le palier**
 si toutes les séries ont atteint la cible ; sinon tu répètes.
-
-### Sécurité dips (sternum)
-
-Les dips (poids du corps et lestés) sont **verrouillés** tant que les deux cases *Évaluation médicale favorable*
-et *Reprise sans aucun pincement* ne sont pas cochées (Plan → Sécurité). Signaler une douleur pendant une séance
-les reverrouille et affiche les numéros d'urgence (15 / 112). L'app ne remplace pas un avis médical.
 
 ## Structure
 

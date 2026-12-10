@@ -15,9 +15,8 @@ struct TrainingEntry: TimelineEntry {
     var thisWeek: [HeatCell] { TrainingStats.heatmap(dates, weeks: 1, now: date).first ?? [] }
 
     var todayLine: String {
-        let title = snapshot.planTitle(for: date)
-        if snapshot.trained(on: date) { return "\(title) faite ✓" }
-        return title == "Repos" ? "Repos aujourd'hui" : "Aujourd'hui : \(title)"
+        if snapshot.trained(on: date) { return "Séance faite ✓" }
+        return "Prochaine : \(snapshot.nextTitle)"
     }
 }
 
