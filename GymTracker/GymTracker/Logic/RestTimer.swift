@@ -11,6 +11,8 @@ final class RestTimer {
     private let notificationId = "rest-timer"
 
     var isRunning: Bool { endDate.map { $0 > .now } ?? false }
+    /// Début du repos en cours (pour la Live Activity).
+    var startDate: Date? { endDate.map { $0.addingTimeInterval(-duration) } }
 
     func start(seconds: Int) {
         duration = TimeInterval(seconds)

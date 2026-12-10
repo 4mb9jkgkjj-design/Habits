@@ -39,7 +39,7 @@ struct StatsView: View {
     private var waists: [DatedValue] { logs.compactMap { l in l.waist.map { DatedValue(date: l.day, value: $0) } } }
 
     var body: some View {
-        NavigationStack {
+        Group {
             List {
                 Section {
                     Picker("Exercice", selection: $exerciseId) {

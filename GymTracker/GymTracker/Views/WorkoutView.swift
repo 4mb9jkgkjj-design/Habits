@@ -51,6 +51,7 @@ struct WorkoutView: View {
                         session.finished = true
                         timer.stop()
                         try? context.save()
+                        LiveWorkout.endAll()
                         showSummary = true
                     } label: {
                         Label("Terminer la séance", systemImage: "checkmark.seal.fill")
@@ -84,9 +85,23 @@ struct WorkoutView: View {
         } message: {
             Text("Arrête les dips et les poussées douloureuses. Une douleur thoracique à l'effort mérite un avis médical.\n\nSi elle s'accompagne d'essoufflement, malaise, sueurs, oppression ou irradiation : appelle immédiatement le 15 ou le 112.")
         }
+        .onAppear { syncLiveActivity(starting: true) }
+        .onChange(of: timer.endDate) { syncLiveActivity(starting: false) }
+        .onChange(of: session.doneSetsCount) { syncLiveActivity(starting: false) }
+        .onChange(of: session.sets.count) { syncLiveActivity(starting: false) }
         .sheet(isPresented: $showSummary) {
             SessionSummaryView(session: session)
                 .presentationDetents([.medium, .large])
+        }
+    }
+
+    /// Met à jour l'écran verrouillé et la Dynamic Island.
+    private func syncLiveActivity(starting: Bool) {
+        guard !session.finished else { return }
+        if starting {
+            LiveWorkout.start(session: session, restStart: timer.startDate, restEnd: timer.endDate)
+        } else {
+            LiveWorkout.update(session: session, restStart: timer.startDate, restEnd: timer.endDate)
         }
     }
 

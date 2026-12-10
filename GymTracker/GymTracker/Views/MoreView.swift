@@ -5,6 +5,11 @@ struct MoreView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section("Progrès") {
+                    NavigationLink { StatsView() } label: { Label("Statistiques", systemImage: "chart.xyaxis.line") }
+                    NavigationLink { CyclesView() } label: { Label("Cycles tractions & dips", systemImage: "chart.line.uptrend.xyaxis") }
+                    NavigationLink { TrackingView() } label: { Label("Poids, nutrition & bilans", systemImage: "scalemass") }
+                }
                 Section("Programme ULPPL — 5 jours") {
                     ForEach(Program.weekPlan, id: \.day) { item in
                         if item.type == .rest {
@@ -29,11 +34,10 @@ struct MoreView: View {
                 }
                 Section {
                     NavigationLink { SafetyView() } label: { Label("Sécurité — dips & sternum", systemImage: "heart.text.square").foregroundStyle(.red) }
-                    NavigationLink { HistoryView() } label: { Label("Historique des séances", systemImage: "clock.arrow.circlepath") }
                     NavigationLink { SettingsView() } label: { Label("Réglages", systemImage: "gearshape") }
                 }
             }
-            .navigationTitle("Plan")
+            .navigationTitle("Plus")
             .navigationDestination(for: WorkoutSession.self) { WorkoutView(session: $0) }
         }
     }

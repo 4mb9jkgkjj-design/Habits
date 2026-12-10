@@ -12,7 +12,7 @@ struct TrackingView: View {
     @State private var currentLog: DailyLog?
 
     var body: some View {
-        NavigationStack {
+        Group {
             List {
                 Section {
                     DatePicker("Jour", selection: $editingDay, in: ...Date.now, displayedComponents: .date)

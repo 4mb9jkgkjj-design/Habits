@@ -13,115 +13,144 @@ struct TodayView: View {
         sessions.first { !$0.finished && Calendar.current.isDateInToday($0.date) }
     }
 
+    private var finishedDates: [Date] { sessions.filter(\.finished).map(\.date) }
+
     var body: some View {
         NavigationStack {
-            List {
-                header
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    header
+                    WeekStrip(dates: finishedDates)
 
-                if !state.dipsUnlocked {
-                    Section { SafetyBanner() }
-                }
+                    if !state.dipsUnlocked && (selectedDay == .upper || selectedDay == .push) {
+                        SafetyBanner()
+                    }
+                    if state.deloadDue { deloadNote }
 
-                if state.deloadDue {
-                    Section {
-                        Label {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Semaine allégée conseillée").font(.headline)
-                                Text("\(state.weeksSinceDeload) semaines depuis la dernière. Réduis le volume (≈ −40 %) et garde les charges.")
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                                Button("J'ai fait ma semaine allégée") { state.lastDeload = .now }
-                                    .font(.subheadline.bold())
+                    if selectedDay == .rest {
+                        Text("Jour de repos. Dors 7–9 h, bois 2,5–3 L et prends ta créatine.\nTu peux quand même choisir une séance avec le bouton en haut à droite.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        VStack(spacing: 0) {
+                            ForEach(selectedDay.exercises) { ex in
+                                ExerciseLine(exercise: ex, day: selectedDay, history: sessions)
+                                if ex.id != selectedDay.exercises.last?.id { Divider() }
                             }
-                        } icon: { Image(systemName: "battery.50percent").foregroundStyle(.yellow) }
-                    }
-                }
-
-                if let open = todaysOpenSession {
-                    Section {
-                        Button {
-                            openSession = open
-                        } label: {
-                            Label("Reprendre la séance \(open.day.title) (\(open.doneSetsCount)/\(open.sets.count) séries)",
-                                  systemImage: "play.circle.fill")
-                                .font(.headline)
                         }
                     }
                 }
-
-                Section {
-                    Picker("Séance", selection: $selectedDay) {
-                        ForEach(DayType.allCases) { d in
-                            Text(d.title).tag(d)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 100)
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Picker("Séance", selection: $selectedDay) {
+                            ForEach(DayType.allCases) { d in
+                                Label(d.title, systemImage: d.symbol).tag(d)
+                            }
                         }
+                    } label: {
+                        Image(systemName: "arrow.left.arrow.right.circle")
                     }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                }
-
-                if selectedDay == .rest {
-                    RestDayCard()
-                } else {
-                    Section("Au programme — \(selectedDay.title)") {
-                        ForEach(selectedDay.exercises) { ex in
-                            ExercisePreviewRow(exercise: ex, day: selectedDay, history: sessions)
-                        }
-                    }
-                    Section {
-                        Button {
-                            openSession = Progression.startSession(day: selectedDay, state: state,
-                                                                   history: sessions, context: context)
-                        } label: {
-                            Label("Commencer la séance \(selectedDay.title)", systemImage: "figure.strengthtraining.traditional")
-                                .frame(maxWidth: .infinity)
-                                .font(.headline)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
-                    } footer: {
-                        Text("Durée indicative : 60 à 75 minutes. Pas d'échec sur toutes les séries.")
-                    }
-                }
-
-                Section("Dernières séances") {
-                    if sessions.filter(\.finished).isEmpty {
-                        Text("Aucune séance enregistrée pour l'instant.").foregroundStyle(.secondary)
-                    }
-                    ForEach(sessions.filter(\.finished).prefix(5)) { s in
-                        NavigationLink(value: s) { SessionRow(session: s) }
-                    }
-                    NavigationLink("Tout l'historique") { HistoryView() }
                 }
             }
-            .navigationTitle("Aujourd'hui")
-            .navigationDestination(for: WorkoutSession.self) { WorkoutView(session: $0) }
+            .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) { startButton }
             .navigationDestination(item: $openSession) { WorkoutView(session: $0) }
         }
     }
 
+    // MARK: En-tête
+
     private var header: some View {
-        Section {
-            HStack(spacing: 14) {
-                Image(systemName: DayType.forDate(.now).symbol)
-                    .font(.largeTitle)
-                    .foregroundStyle(.orange)
-                    .frame(width: 50)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "fr_FR"))).capitalized)
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Text(DayType.forDate(.now) == .rest ? "Jour de repos" : "Séance \(DayType.forDate(.now).title)")
-                        .font(.title2.bold())
-                    Text("Semaine \(state.programWeek) du programme · objectif 16–24 semaines")
-                        .font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "fr_FR"))).capitalized)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Text(selectedDay == .rest ? "Repos" : selectedDay.title)
+                .font(.system(size: 44, weight: .bold, design: .rounded))
+            Text("Semaine \(state.programWeek) du programme")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.top, 8)
+    }
+
+    private var deloadNote: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "battery.50percent").foregroundStyle(.yellow)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Semaine allégée conseillée").font(.subheadline.weight(.semibold))
+                Text("\(state.weeksSinceDeload) semaines sans pause : ≈ −40 % de volume, mêmes charges.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Button("C'est fait") { state.lastDeload = .now }
+                    .font(.footnote.weight(.semibold))
+            }
+        }
+    }
+
+    // MARK: Bouton principal
+
+    @ViewBuilder
+    private var startButton: some View {
+        if let open = todaysOpenSession {
+            mainButton(title: "Reprendre \(open.day.title) · \(open.doneSetsCount)/\(open.sets.count)",
+                       symbol: "play.fill") { openSession = open }
+        } else if selectedDay != .rest {
+            mainButton(title: "Commencer", symbol: "play.fill") {
+                openSession = Progression.startSession(day: selectedDay, state: state,
+                                                       history: sessions, context: context)
+            }
+        }
+    }
+
+    private func mainButton(title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .background(Color.orange, in: Capsule())
+                .foregroundStyle(.white)
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 8)
+    }
+}
+
+/// Les 7 jours de la semaine en cours : pastille pleine = séance faite.
+struct WeekStrip: View {
+    let dates: [Date]
+
+    var body: some View {
+        let cells = TrainingStats.heatmap(dates, weeks: 1).first ?? []
+        let count = cells.filter { $0.count > 0 }.count
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 0) {
+                ForEach(Array(cells.enumerated()), id: \.offset) { i, cell in
+                    VStack(spacing: 6) {
+                        Text(TrainingStats.weekdayLetters[i])
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(cell.isToday ? Color.primary : Color.secondary)
+                        Circle()
+                            .fill(cell.count > 0 ? Color.orange : Color.secondary.opacity(cell.isFuture ? 0.1 : 0.2))
+                            .overlay(Circle().stroke(Color.primary, lineWidth: cell.isToday ? 1.5 : 0))
+                            .frame(width: 26, height: 26)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
             }
-            .padding(.vertical, 4)
+            Text(count == 0 ? "Aucune séance cette semaine" : "\(count) séance\(count > 1 ? "s" : "") cette semaine")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 }
 
-struct ExercisePreviewRow: View {
+/// Une ligne sobre : exercice, séries × reps, charge conseillée.
+struct ExerciseLine: View {
     @Environment(AppState.self) private var state
     let exercise: Exercise
     let day: DayType
@@ -130,70 +159,60 @@ struct ExercisePreviewRow: View {
     var body: some View {
         let locked = exercise.requiresDipsClearance && !state.dipsUnlocked
         let s = Progression.suggestion(for: exercise, day: day, state: state, history: history)
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(exercise.name).font(.headline)
-                Spacer()
-                if locked {
-                    Label("Verrouillé", systemImage: "lock.fill").font(.caption).foregroundStyle(.red)
-                } else {
-                    Text("\(s.sets)×\(s.repMin == s.repMax ? "\(s.repMin)" : "\(s.repMin)–\(s.repMax)")\(exercise.perSide ? "/j" : "")")
-                        .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(exercise.name).font(.body)
+                if !locked, let label = s.cycleLabel {
+                    Text(label).font(.caption).foregroundStyle(.secondary)
                 }
             }
+            Spacer()
             if locked {
-                Text("En attente d'une évaluation médicale favorable et d'une reprise sans douleur.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Image(systemName: "lock.fill").font(.caption).foregroundStyle(.secondary)
             } else {
-                if let label = s.cycleLabel {
-                    Text(label).font(.caption.bold()).foregroundStyle(.orange)
-                }
-                HStack(spacing: 6) {
-                    if s.increase { Image(systemName: "arrow.up.circle.fill").foregroundStyle(.green) }
-                    if s.weight > 0 || exercise.isBodyweight {
-                        Text(exercise.isBodyweight ? (s.weight > 0 ? "+\(s.weight.kg) kg" : "Poids du corps") : "\(s.weight.kg) kg")
-                            .font(.caption.bold())
+                HStack(spacing: 4) {
+                    if s.increase {
+                        Image(systemName: "arrow.up").font(.caption.weight(.bold)).foregroundStyle(.green)
                     }
-                    Text(s.message).font(.caption).foregroundStyle(.secondary)
+                    Text(detail(s)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                 }
             }
         }
-        .padding(.vertical, 2)
-        .opacity(locked ? 0.6 : 1)
+        .padding(.vertical, 12)
+        .opacity(locked ? 0.45 : 1)
+    }
+
+    private func detail(_ s: Suggestion) -> String {
+        let reps = s.repMin == s.repMax ? "\(s.repMin)" : "\(s.repMin)–\(s.repMax)"
+        var text = "\(s.sets)×\(reps)"
+        if exercise.isBodyweight {
+            if s.weight > 0 { text += " · +\(s.weight.kg) kg" }
+        } else if s.weight > 0 {
+            text += " · \(s.weight.kg) kg"
+        }
+        return text
     }
 }
 
 struct SessionRow: View {
     let session: WorkoutSession
     var body: some View {
-        HStack {
-            Image(systemName: session.day.symbol).foregroundStyle(.orange).frame(width: 28)
-            VStack(alignment: .leading) {
-                Text(session.day.title).font(.headline)
-                Text(session.date.formatted(.dateTime.weekday().day().month().locale(Locale(identifier: "fr_FR"))))
+        HStack(spacing: 12) {
+            Image(systemName: session.day.symbol).foregroundStyle(.orange).frame(width: 26)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.day.title).font(.body.weight(.medium))
+                Text(session.date.formatted(.dateTime.weekday(.wide).day().month().hour().minute().locale(Locale(identifier: "fr_FR"))))
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            VStack(alignment: .trailing) {
-                Text("\(session.doneSetsCount) séries").font(.caption)
-                Text("\(Int(session.tonnage)) kg").font(.caption).foregroundStyle(.secondary)
-            }
             if session.sternumPain {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
             }
-        }
-    }
-}
-
-struct RestDayCard: View {
-    var body: some View {
-        Section("Jour de repos") {
-            Label("Sommeil 7–9 h, horaires réguliers", systemImage: "moon.zzz.fill")
-            Label("Hydratation 2,5–3 L", systemImage: "drop.fill")
-            Label("Créatine 3–5 g, même les jours de repos", systemImage: "pills.fill")
-            Label("Protéines ≈ 170 g réparties sur 4 repas", systemImage: "fork.knife")
-            Text("Tu peux quand même lancer une séance en choisissant un autre jour ci-dessus.")
-                .font(.caption).foregroundStyle(.secondary)
+            if session.finished {
+                Text("\(session.doneSetsCount) séries").font(.caption).foregroundStyle(.secondary)
+            } else {
+                Text("en cours").font(.caption).foregroundStyle(.orange)
+            }
         }
     }
 }
@@ -203,44 +222,18 @@ struct SafetyBanner: View {
         NavigationLink {
             SafetyView()
         } label: {
-            Label {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "heart.text.square").foregroundStyle(.red)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Dips en pause").font(.headline)
-                    Text("Pincement au sternum : fais évaluer cette douleur par un médecin avant toute progression des dips lestés.")
-                        .font(.caption).foregroundStyle(.secondary)
+                    Text("Dips en pause").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                    Text("Fais évaluer le pincement au sternum par un médecin avant de reprendre.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
                 }
-            } icon: {
-                Image(systemName: "heart.text.square.fill").foregroundStyle(.red)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
             }
         }
-    }
-}
-
-struct HistoryView: View {
-    @Environment(\.modelContext) private var context
-    @Query(sort: \WorkoutSession.date, order: .reverse) private var sessions: [WorkoutSession]
-
-    var body: some View {
-        List {
-            ForEach(sessions) { s in
-                NavigationLink(value: s) {
-                    SessionRow(session: s)
-                        .overlay(alignment: .topTrailing) {
-                            if !s.finished { Text("en cours").font(.caption2).foregroundStyle(.orange) }
-                        }
-                }
-            }
-            .onDelete { idx in
-                for i in idx { context.delete(sessions[i]) }
-                try? context.save()
-            }
-        }
-        .navigationTitle("Historique")
-        .overlay {
-            if sessions.isEmpty {
-                ContentUnavailableView("Aucune séance", systemImage: "dumbbell",
-                                       description: Text("Tes séances apparaîtront ici."))
-            }
-        }
+        .buttonStyle(.plain)
     }
 }

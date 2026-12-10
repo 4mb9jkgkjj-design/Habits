@@ -18,19 +18,24 @@ struct GymTrackerApp: App {
 }
 
 struct RootView: View {
+    @Query(sort: \WorkoutSession.date) private var sessions: [WorkoutSession]
+
+    /// Change dès qu'une séance est terminée ou supprimée : on met alors les widgets à jour.
+    private var widgetKey: String {
+        let done = sessions.filter(\.finished)
+        return "\(done.count)-\(done.last?.date.timeIntervalSince1970 ?? 0)"
+    }
+
     var body: some View {
         TabView {
             TodayView()
-                .tabItem { Label("Aujourd'hui", systemImage: "dumbbell.fill") }
-            CyclesView()
-                .tabItem { Label("Cycles", systemImage: "chart.line.uptrend.xyaxis") }
-            TrackingView()
-                .tabItem { Label("Suivi", systemImage: "scalemass.fill") }
-            StatsView()
-                .tabItem { Label("Stats", systemImage: "chart.bar.xaxis") }
+                .tabItem { Label("Aujourd'hui", systemImage: "dumbbell") }
+            HistoryView()
+                .tabItem { Label("Historique", systemImage: "calendar") }
             MoreView()
-                .tabItem { Label("Plan", systemImage: "list.bullet.rectangle") }
+                .tabItem { Label("Plus", systemImage: "ellipsis") }
         }
         .tint(.orange)
+        .task(id: widgetKey) { WidgetSync.push(sessions) }
     }
 }

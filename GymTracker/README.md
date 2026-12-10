@@ -14,14 +14,23 @@ Les données restent sur le téléphone (SwiftData), aucun compte ni serveur.
 
 ## Ce que fait l'app
 
+Trois onglets, épurés :
+
 | Onglet | Contenu |
 | --- | --- |
-| **Aujourd'hui** | Séance du jour (Lundi Upper, Mardi Lower, Jeudi Push, Vendredi Pull, Samedi Legs), charges et répétitions proposées, lancement d'une séance, historique, rappel de semaine allégée toutes les 6 semaines. |
-| **Séance** | Saisie série par série (charge, reps, validée), minuteur de repos automatique (3 min tractions et dips lestés, 2 min 30 polyarticulaires, 90 s isolation) avec notification, ajout ou suppression de séries, notes, signalement d'un pincement au sternum. |
-| **Cycles** | Tractions : phase 1 (semaines 1–7 lundi et vendredi, test en semaine 8), phase 2 (lest +2,5 → +15 kg), phase 3. Dips : niveaux 1–9 (+5 → +10 kg), force maximale (5×3 → singles), préparation au 1RM. Objectifs 20 tractions, +15 kg ×10, dips +50 puis +60 kg. |
-| **Suivi** | Journal quotidien (poids du matin, tour de taille, kcal, protéines, sommeil, eau, créatine), moyennes de la semaine, aide à la décision « 2 700 kcal : ça fonctionne ? » d'après le tableau du programme, bilan hebdomadaire pré-rempli avec **Copier mon bilan** et partage. |
-| **Stats** | Par exercice : charge max, 1RM estimé (lest équivalent pour tractions et dips), meilleure série, ligne d'objectif. Courbes du poids (pesées et moyenne hebdo) et du tour de taille. |
-| **Plan** | Programme détaillé jour par jour, règles de surcharge progressive, objectifs, alimentation (cibles modifiables, répartition des protéines, journée type halal), compléments, récupération, sécurité, réglages. |
+| **Aujourd'hui** | La séance du jour en grand, tes 7 pastilles de la semaine, la liste des exercices (séries × reps, charge conseillée) et un seul bouton **Commencer / Reprendre**. Le bouton ⇄ en haut à droite change de séance. |
+| **Historique** | Compteurs (semaine, mois, année, semaines d'affilée), grille des 6 derniers mois, calendrier du mois et liste des séances. |
+| **Plus** | Statistiques, cycles tractions & dips, poids / nutrition / bilans, programme détaillé, sécurité, réglages. |
+
+Pendant une séance : saisie série par série, minuteur de repos, et une **Live Activity** (écran verrouillé +
+**Dynamic Island**) qui affiche l'exercice en cours, les séries faites, le chrono de séance et le compte à rebours du repos.
+
+### Widgets
+
+- **Ma semaine** : petit widget d'accueil + écran verrouillé (cercle, rectangle, ligne) : séances de la semaine sur 5 et séance du jour.
+- **Historique** : widget moyen avec la grille des 16 dernières semaines.
+
+Les widgets lisent les séances via l'App Group `group.com.streetlifting.gymtracker` (activé pour le simulateur).
 
 ### Double progression automatique
 
@@ -52,6 +61,9 @@ GymTracker/
     ├── Logic/Progression.swift      double progression, 1RM estimé, création de séance
     ├── Logic/RestTimer.swift        minuteur de repos et notification
     └── Views/                       écrans SwiftUI
+├── Shared/                          code commun app + widgets (historique, Live Activity)
+├── GymWidgets/                      extension WidgetKit : widgets + Live Activity
+└── Config/                          Info.plist de l'extension, entitlements (App Group)
 ```
 
 Pour modifier un exercice ou une fourchette de reps, édite `Model/Program.swift` (garde le même `id` pour

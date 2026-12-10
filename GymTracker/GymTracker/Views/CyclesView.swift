@@ -4,7 +4,7 @@ import SwiftData
 struct CyclesView: View {
     @State private var tab = 0
     var body: some View {
-        NavigationStack {
+        Group {
             VStack(spacing: 0) {
                 Picker("", selection: $tab) {
                     Text("Tractions").tag(0)
