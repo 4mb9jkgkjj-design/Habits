@@ -29,15 +29,40 @@ struct TrainingSnapshot: Codable, Equatable {
 
     private static var store: UserDefaults? { UserDefaults(suiteName: appGroup) }
 
-    static func load() -> TrainingSnapshot {
-        guard let data = store?.data(forKey: key),
-              let snapshot = try? JSONDecoder().decode(TrainingSnapshot.self, from: data) else { return .empty }
-        return snapshot
+    /// Fichier JSON dans le conteneur partagé : plus fiable que UserDefaults entre l'app et l'extension.
+    private static var fileURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
+            .appendingPathComponent("training-snapshot.json")
     }
 
-    func save() {
-        guard let data = try? JSONEncoder().encode(self) else { return }
+    /// Instantané partagé, ou nil si rien n'a pu être lu (App Group absent ou app jamais ouverte).
+    static func loadShared() -> TrainingSnapshot? {
+        let decoder = JSONDecoder()
+        if let url = fileURL, let data = try? Data(contentsOf: url),
+           let snapshot = try? decoder.decode(TrainingSnapshot.self, from: data) {
+            return snapshot
+        }
+        if let data = store?.data(forKey: key),
+           let snapshot = try? decoder.decode(TrainingSnapshot.self, from: data) {
+            return snapshot
+        }
+        return nil
+    }
+
+    static func load() -> TrainingSnapshot { loadShared() ?? .empty }
+
+    /// Enregistre l'instantané. Renvoie false si le conteneur partagé est inaccessible.
+    @discardableResult
+    func save() -> Bool {
+        guard let data = try? JSONEncoder().encode(self) else { return false }
         Self.store?.set(data, forKey: Self.key)
+        guard let url = Self.fileURL else { return false }
+        do {
+            try data.write(to: url, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
     }
 
     // MARK: Lecture

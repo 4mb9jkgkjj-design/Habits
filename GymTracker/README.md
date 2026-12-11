@@ -32,7 +32,8 @@ Pendant une séance : saisie série par série, minuteur de repos, et une **Live
 
 Les widgets lisent les séances via l'App Group `group.com.streetlifting.gymtracker` (réglage `APP_GROUP_ID` du projet),
 activé pour l'iPhone comme pour le simulateur. Vérifie dans **Plus → Réglages → Widgets** que l'app est bien connectée.
-Si tu changes d'App Group, modifie seulement `APP_GROUP_ID` dans les réglages du projet.
+Si tu changes d'App Group, modifie-le à deux endroits : dans *Signing & Capabilities → App Groups* des deux cibles,
+et dans le réglage `APP_GROUP_ID` du projet (lu par le code).
 
 ### Double progression automatique
 

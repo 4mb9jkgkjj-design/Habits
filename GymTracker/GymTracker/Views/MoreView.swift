@@ -247,6 +247,7 @@ struct RecoveryView: View {
 struct SettingsView: View {
     @Environment(AppState.self) private var state
     @Query private var sessions: [WorkoutSession]
+    @State private var widgetView: TrainingSnapshot?
     @State private var confirmReset = false
 
     var body: some View {
@@ -270,7 +271,14 @@ struct SettingsView: View {
                 Label(ok ? "Connectés à l'historique" : "Non connectés (App Group absent)",
                       systemImage: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                     .foregroundStyle(ok ? Color.green : Color.red)
-                Button("Mettre à jour les widgets") { WidgetSync.push(sessions) }
+                if let seen = widgetView {
+                    LabeledContent("Séances vues par le widget", value: "\(seen.sessions.count) / \(sessions.filter(\.finished).count)")
+                    LabeledContent("Dernier envoi", value: seen.updated.formatted(.dateTime.day().month().hour().minute().locale(Locale(identifier: "fr_FR"))))
+                }
+                Button("Mettre à jour les widgets") {
+                    WidgetSync.push(sessions)
+                    widgetView = TrainingSnapshot.loadShared()
+                }
             } header: {
                 Text("Widgets")
             } footer: {
@@ -281,6 +289,7 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Réglages")
+        .task { widgetView = TrainingSnapshot.loadShared() }
         .confirmationDialog("Revenir en phase 1, semaine/niveau 1 ?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Réinitialiser", role: .destructive) {
                 state.pullPhase = 1; state.pullWeek = 1; state.pullStep = 1

@@ -32,6 +32,7 @@ struct WorkoutView: View {
                         session.finished = true
                         timer.stop()
                         try? context.save()
+                        WidgetSync.push(history.filter { $0.id != session.id } + [session])
                         LiveWorkout.endAll()
                         showSummary = true
                     } label: {

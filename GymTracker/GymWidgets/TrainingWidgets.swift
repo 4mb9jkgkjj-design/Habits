@@ -6,6 +6,8 @@ import WidgetKit
 struct TrainingEntry: TimelineEntry {
     let date: Date
     let snapshot: TrainingSnapshot
+    /// Faux si le widget n'a pas pu lire les séances de l'app (App Group non configuré sur l'iPhone).
+    var linked: Bool = true
 
     var dates: [Date] { snapshot.sessions }
     var weekCount: Int { TrainingStats.count(dates, in: .weekOfYear, of: date) }
@@ -15,6 +17,7 @@ struct TrainingEntry: TimelineEntry {
     var thisWeek: [HeatCell] { TrainingStats.heatmap(dates, weeks: 1, now: date).first ?? [] }
 
     var todayLine: String {
+        if !linked { return "⚠︎ Non relié à l'app" }
         if snapshot.trained(on: date) { return "Séance faite ✓" }
         return "Prochaine : \(snapshot.nextTitle)"
     }
@@ -35,16 +38,25 @@ extension TrainingSnapshot {
 }
 
 struct TrainingProvider: TimelineProvider {
+    static func currentEntry() -> TrainingEntry {
+        let shared = TrainingSnapshot.loadShared()
+        return TrainingEntry(date: .now, snapshot: shared ?? .empty, linked: shared != nil)
+    }
+
     func placeholder(in context: Context) -> TrainingEntry {
         TrainingEntry(date: .now, snapshot: .preview)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (TrainingEntry) -> Void) {
-        completion(TrainingEntry(date: .now, snapshot: context.isPreview ? .preview : TrainingSnapshot.load()))
+        if context.isPreview {
+            completion(TrainingEntry(date: .now, snapshot: .preview))
+        } else {
+            completion(Self.currentEntry())
+        }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TrainingEntry>) -> Void) {
-        let entry = TrainingEntry(date: .now, snapshot: TrainingSnapshot.load())
+        let entry = Self.currentEntry()
         // L'app recharge les widgets après chaque séance ; sinon on se met à jour à minuit.
         let tomorrow = Calendar.current.startOfDay(for: Date.now.addingTimeInterval(86_400))
         completion(Timeline(entries: [entry], policy: .after(tomorrow)))
