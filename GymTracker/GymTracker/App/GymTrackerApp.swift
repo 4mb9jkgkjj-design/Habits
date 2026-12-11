@@ -19,6 +19,7 @@ struct GymTrackerApp: App {
 
 struct RootView: View {
     @Query(sort: \WorkoutSession.date) private var sessions: [WorkoutSession]
+    @Environment(\.scenePhase) private var scenePhase
 
     /// Change dès qu'une séance est terminée ou supprimée : on met alors les widgets à jour.
     private var widgetKey: String {
@@ -37,5 +38,9 @@ struct RootView: View {
         }
         .tint(.orange)
         .task(id: widgetKey) { WidgetSync.push(sessions) }
+        .onChange(of: scenePhase) { _, phase in
+            // Au passage en arrière-plan, on s'assure que les widgets ont le dernier état.
+            if phase != .active { WidgetSync.push(sessions) }
+        }
     }
 }

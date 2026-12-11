@@ -246,6 +246,7 @@ struct RecoveryView: View {
 
 struct SettingsView: View {
     @Environment(AppState.self) private var state
+    @Query private var sessions: [WorkoutSession]
     @State private var confirmReset = false
 
     var body: some View {
@@ -263,6 +264,17 @@ struct SettingsView: View {
                     .environment(\.locale, Locale(identifier: "fr_FR"))
             } footer: {
                 Text("Le poids de corps sert à estimer le 1RM des tractions et des dips lestés.")
+            }
+            Section {
+                let ok = TrainingSnapshot.isSharedStorageAvailable
+                Label(ok ? "Connectés à l'historique" : "Non connectés (App Group absent)",
+                      systemImage: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(ok ? Color.green : Color.red)
+                Button("Mettre à jour les widgets") { WidgetSync.push(sessions) }
+            } header: {
+                Text("Widgets")
+            } footer: {
+                Text("Si les widgets ne sont pas connectés : dans Xcode, cible GymTracker puis GymWidgets → Signing & Capabilities → App Groups, coche \(TrainingSnapshot.appGroup) pour les deux cibles, puis réinstalle l'app.")
             }
             Section {
                 Button("Réinitialiser les cycles tractions et dips", role: .destructive) { confirmReset = true }

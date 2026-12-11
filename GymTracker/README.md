@@ -30,7 +30,9 @@ Pendant une séance : saisie série par série, minuteur de repos, et une **Live
 - **Ma semaine** : petit widget d'accueil + écran verrouillé (cercle, rectangle, ligne) : séances de la semaine sur 5 et prochaine séance.
 - **Historique** : widget moyen avec la grille des 16 dernières semaines.
 
-Les widgets lisent les séances via l'App Group `group.com.streetlifting.gymtracker` (activé pour le simulateur).
+Les widgets lisent les séances via l'App Group `group.com.streetlifting.gymtracker` (réglage `APP_GROUP_ID` du projet),
+activé pour l'iPhone comme pour le simulateur. Vérifie dans **Plus → Réglages → Widgets** que l'app est bien connectée.
+Si tu changes d'App Group, modifie seulement `APP_GROUP_ID` dans les réglages du projet.
 
 ### Double progression automatique
 

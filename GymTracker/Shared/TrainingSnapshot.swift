@@ -10,7 +10,15 @@ struct TrainingSnapshot: Codable, Equatable {
     var weeklyGoal: Int
     var updated: Date
 
-    static let appGroup = "group.com.streetlifting.gymtracker"
+    /// Identifiant de l'App Group, lu dans l'Info.plist (réglage APP_GROUP_ID du projet).
+    static let appGroup: String =
+        (Bundle.main.object(forInfoDictionaryKey: "AppGroupID") as? String).flatMap { $0.hasPrefix("group.") ? $0 : nil }
+        ?? "group.com.streetlifting.gymtracker"
+
+    /// Vrai si l'app est bien signée avec l'App Group : sinon les widgets ne voient pas l'historique.
+    static var isSharedStorageAvailable: Bool {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) != nil
+    }
     private static let key = "trainingSnapshot"
 
     static let empty = TrainingSnapshot(
